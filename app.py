@@ -188,5 +188,20 @@ except (requests.RequestException,KeyError,IndexError,ValueError) as exc:
         except (ValueError, AttributeError):
             error_code = 'unknown'
         st.warning(f'Administrator diagnostic: HTTP {response.status_code}; database error code: {error_code}')
+        # Show server error text only for the reset RPC, never request headers or body.
+        if response.request is not None and response.request.url.split('?')[0].endswith('/rpc/reset_election'):
+            try:
+                payload = response.json()
+                for field in ('message', 'details', 'hint'):
+                    value = payload.get(field)
+                    if isinstance(value, str) and value:
+                        for key in ('SUPABASE_KEY', 'ADMIN_PASSWORD'):
+                            secret = str(st.secrets[key])
+                            if secret:
+                                value = value.replace(secret, '[redacted]')
+                        st.text(f'{field}: {value[:2000]}')
+            except (ValueError, AttributeError):
+                pass
+
     elif st.session_state.get('admin'):
         st.warning(f'Administrator diagnostic: {type(exc).__name__}')
