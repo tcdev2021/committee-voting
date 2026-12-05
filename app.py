@@ -181,3 +181,12 @@ try:
                     else: st.error(r)
 except (requests.RequestException,KeyError,IndexError,ValueError) as exc:
     st.error('Unable to complete or confirm the operation. Contact the organizer before retrying.')
+    if st.session_state.get('admin') and isinstance(exc, requests.HTTPError) and exc.response is not None:
+        response = exc.response
+        try:
+            error_code = str(response.json().get('code', 'unknown'))
+        except (ValueError, AttributeError):
+            error_code = 'unknown'
+        st.warning(f'Administrator diagnostic: HTTP {response.status_code}; database error code: {error_code}')
+    elif st.session_state.get('admin'):
+        st.warning(f'Administrator diagnostic: {type(exc).__name__}')
